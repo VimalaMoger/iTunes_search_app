@@ -1,59 +1,52 @@
-# TempItunes
+# iTunes Search App
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.43.
+An Angular 22 web application for searching artists, tracks, albums, and music videos using the Apple iTunes Search API.
 
-## Development server
+## Features & Architecture
 
-To start a local development server, run:
+- **Home & Search (`HomeComponent`, `SearchComponent`):** Search iTunes media by keyword (`/search/:term` or `/searchitem`), with automatic route redirects from `/` and `/find`.
+- **Artist Details (`ArtistComponent`):** View detailed artist profiles (`/artist/:artistId`) with nested child routes for:
+  - **Tracks** (`ArtistTracklistComponent`)
+  - **Albums** (`ArtistAlbumListComponent`)
+  - **Music Videos** (`ArtistMusicVideoListComponent`)
+- **Route Protection (`OnlyLoggedInUsersGuard`, `AlwaysAuthChildrenGuard`):** Protects artist pages and nested child views with Angular route guards.
 
-```bash
-ng serve
-```
+## Routes Overview
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+This application implements parameterized routes (`/artist/:artistId`), nested child views (`tracks`, `albums`, `videos`), and route guards (`OnlyLoggedInUsersGuard`, `AlwaysAuthChildrenGuard`) to manage navigation and access control across views.
 
-## Code scaffolding
+| Path | Component / Action | Notes |
+| :--- | :--- | :--- |
+| `/` | Redirects to `/home` | Default landing route |
+| `/home` | `HomeComponent` | Main landing page |
+| `/search/:term` | `SearchComponent` | Displays search results for a query |
+| `/searchitem` | `SearchComponent` | Direct search view (`/find` redirects to `search`) |
+| `/artist/:artistId` | `ArtistComponent` | Protected by `OnlyLoggedInUsersGuard` |
+| `↳ /tracks` | `ArtistTracklistComponent` | Default child view (protected by `AlwaysAuthChildrenGuard`) |
+| `↳ /albums` | `ArtistAlbumListComponent` | Artist's albums list |
+| `↳ /videos` | `ArtistMusicVideoListComponent` | Artist's music videos |
+| `**` | `HomeComponent` | Fallback route for unknown URLs |
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Tech Stack
 
-```bash
-ng generate component component-name
-```
+- **Framework:** Angular 22 & TypeScript 6.0
+- **Styling:** Bootstrap 5 (`bootstrap` v5.3.9)
+- **API:** Apple iTunes Search REST API
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Getting Started
 
-```bash
-ng generate --help
-```
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
 
-## Building
+2. **Run the development server:**
+   ```bash
+   npm start
+   ```
+   Open `http://localhost:4200/` in your browser.
 
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+3. **Build for production:**
+   ```bash
+   npm run build
+   ```
