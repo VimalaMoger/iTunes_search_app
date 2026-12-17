@@ -50,3 +50,10 @@ This application implements parameterized routes (`/artist/:artistId`), nested c
    ```bash
    npm run build
    ```
+
+## ## Deployment (GitHub Pages)
+
+This app is deployed using [`angular-cli-ghpages`](https://github.com).
+
+### Live Demo
+[iTunes-search-app](https://vimalamoger.github.io/iTunes_search_app/home)
