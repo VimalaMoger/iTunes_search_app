@@ -1,8 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
+import { ItunesLookupService } from '../itunes-lookup-service';
 
 @Component({
   selector: 'app-artist-music-video-list',
@@ -11,18 +11,20 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
   templateUrl: './artist-music-video-list.component.html',
   styleUrl: './artist-music-video-list.component.css'
 })
-
 export class ArtistMusicVideoListComponent {
-  public videos: any[] = [];
+  public videos: any[] =[];
 
   constructor(
-    private http: HttpClient,
-    private route: ActivatedRoute
+    private lookupService: ItunesLookupService,
+    private route: ActivatedRoute,
+    private cdr: ChangeDetectorRef
   ) {
-    this.route.parent?.params.subscribe((params) => {
-      this.http
-        .get<any>(`https://itunes.apple.com/lookup?id=${params['artistId']}&entity=musicVideo`)
-        .subscribe((res: any) => (this.videos = res.results.slice(1)));
+    // :artistId lives on the parent 'artist/:artistId' route
+    this.route.parent?.params.subscribe(params => {
+      this.lookupService.lookupArtistMedia(params['artistId'], 'musicVideo').subscribe(videos => {
+      this.videos = videos;
+      this.cdr.detectChanges();
+      });
     });
   }
 }

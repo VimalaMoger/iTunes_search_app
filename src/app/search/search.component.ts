@@ -3,191 +3,153 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Component, Injectable, OnInit } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import {
-  debounceTime,
-  distinctUntilChanged,
-  firstValueFrom,
-  map,
-  Observable,
-  switchMap,
-  tap,
-} from 'rxjs';
+import { debounceTime, distinctUntilChanged, firstValueFrom, map, Observable, switchMap, tap} from 'rxjs';
 
-// Model representing a single iTunes track search result
+//Creating SearchItem model
 interface SearchItem {
-  artistName: string;
-  artistId: bigint;
-  trackName: string;
+   artistName: string;
+   artistId: bigint;
+   trackName: string;
 }
 
-/* Service uses HttpClient library to make requests and converts data into model instances */
+// Fetches search results from the iTunes Search API and maps them to SearchItem models
 @Injectable()
 export class SearchService {
-  // Stores mapped search results from Promise-based requests
-  results: [{ [key: string]: SearchItem[] }] = [{}];
-  // Base endpoint for the Apple iTunes Search API
-  apiRoot: string = 'https://apple.com';
-  // Tracks whether an API request is currently in progress
-  loading: boolean;
+  results: [{ [key: string]: SearchItem[] }] = [{}];       
+  apiRoot: string = "https://itunes.apple.com/search";
+  loading : boolean;
 
-  // Inject HttpClient and initialize default state
-  constructor(private http: HttpClient) {
-    this.results = [{}];
+  constructor(
+    private http: HttpClient
+  ) {
+    this.results = [{}] ;
     this.loading = false;
   }
 
-  /* Handling asynchronous functions via Promises */
-  async searchV1(term: string) {
-    console.log('GET AS PROMISE');
-    // Build the iTunes music search query URL
-    let apiURL = `${this.apiRoot}?term=${term}&media=music&limit=20`;
-    // Wrap the HTTP Observable inside a manual Promise
-    var promise = new Promise((resolve, reject) => {
-      // Inner function takes two arguments: resolve and reject
-      this.http.get<any>(apiURL).subscribe((data) => {
-        if (data) {
-          resolve(data.results);
-          // Map raw API items into the local results array
-          for (let i = 0; i < data.results.length; i++) {
-            this.results[i] = {
-              artistId: data.results[i]['artistId'],
-              artistName: data.results[i]['artistName'],
-              trackName: data.results[i]['trackName'],
-            };
+  /* Handling asynchronous functions via Promises*/
+  async searchV1(term: string){
+    console.log("GET AS PROMISE");
+    let apiURL = `${this.apiRoot}?term=${term}&media=music&limit=20`;   
+    var promise = new Promise((resolve, reject) => { //inner function takes two arguments
+      this.http.get<any>(apiURL)
+      .subscribe((data) => {    
+          if(data){ 
+            resolve(data.results);
+            for (let i = 0; i < data.results.length ; i++) {
+              this.results[i] = { artistId : data.results[i]['artistId'], artistName : data.results[i]['artistName'],
+              trackName : data.results[i]['trackName']};  
+            }  
           }
-        } else reject('error');
+          else
+            reject('error');
+      })
+    });  
+   const res = await promise.then(   //promise chaining
+    (res) => {
+      console.log(this.results);
+      console.log(res);
+    },       
+    (err) => console.error(err)
+  ).catch((err) => console.error(err)); 
+  } 
+
+  // Fetches up to 20 music tracks using firstValueFrom (converts the HTTP Observable
+  // into a Promise that resolves with the first emitted response) and populates this.results.
+  searchV2(term: string) {
+    return new Promise((resolve,reject)=>{
+      let apiURL = `${this.apiRoot}?term=${term}&media=music&limit=20`;
+      firstValueFrom(this.http.get<any>(apiURL)).then((res)=>{
+  
+        console.log(res);
+        console.log(res.results.length);
+      
+        for (let i = 0; i < res.results.length ; i++) {
+          this.results[i] = { artistId : res.results[i]['artistId'], artistName : res.results[i]['artistName'],
+            trackName : res.results[i]['trackName']};  
+        }   
+        resolve(res);
+      },(error)=>{
+        reject(error);
       });
     });
-    // Await the Promise and log the resolved output or any errors
-    const res = await promise
-      .then(
-        // Promise chaining
-        (res) => {
-          console.log(this.results);
-          console.log(res);
-        },
-        (err) => console.error(err)
-      )
-      .catch((err) => console.error(err));
-  }
+  } 
 
-  // Using firstValueFrom: subscribes to an observable, converts it to a promise, and resolves to its first value
-  searchV2(term: string) {
-    return new Promise((resolve, reject) => {
-      let apiURL = `${this.apiRoot}?term=${term}&media=music&limit=20`;
-      // Convert the HTTP GET Observable into a Promise using RxJS firstValueFrom
-      firstValueFrom(this.http.get<any>(apiURL)).then(
-        (res) => {
-          console.log(res);
-          console.log(res.results.length);
-
-          // Populate the local results array with formatted track items
-          for (let i = 0; i < res.results.length; i++) {
-            this.results[i] = {
-              artistId: res.results[i]['artistId'],
-              artistName: res.results[i]['artistName'],
-              trackName: res.results[i]['trackName'],
-            };
-          }
-          // resolve(res);
-        },
-        (error) => {
-          reject(error);
-        }
-      );
-    });
-  }
-
-  // Using an Observable that returns Observable<any>
-  searchV3(term: string): Observable<any> {
-    // Configure CORS request headers for the iTunes endpoint
-    let headers = new HttpHeaders().set(
-      'Access-Control-Allow-Origin',
-      'https://apple.com'
-    );
+  // Queries the iTunes Search API for up to 20 music tracks and returns the raw HTTP Observable
+  searchV3(term: string):Observable<any>{
+    let headers = new HttpHeaders().set('Access-Control-Allow-Origin','https://itunes.apple.com');
     let apiURL = `${this.apiRoot}?term=${term}&media=music&limit=20`;
-    // Return the raw HTTP GET Observable stream
-    return this.http.get<any>(apiURL, { headers });
+    return this.http.get<any>(apiURL, {headers});
   }
 }
 
-// Authentication service used by route guards to verify user access
-@Injectable({ providedIn: 'root' })
+// Mock authentication service used by route guards to check login status
+@Injectable({providedIn : 'root'})
 export class UserService {
-  // Returns true if the user is authenticated
   isLoggedIn(): boolean {
-    return true; // Switch to `false` to test OnlyLoggedInUsersGuard when logged out
+    return true; // Set to `false` to simulate a logged-out user and test OnlyLoggedInUsersGuard
   }
 }
-
-// Component responsible for handling search input and displaying iTunes results
+// Search view component that handles user search input and displays matching iTunes results
 @Component({
   selector: 'app-search',
   standalone: true,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule],
   templateUrl: './search.component.html',
-  styleUrl: './search.component.css',
+  styleUrl: './search.component.css'
 })
-export class SearchComponent implements OnInit {
-  // Adding a loading indicator to the template
+
+export class SearchComponent implements OnInit{
+  // Controls the loading indicator in the template
   loading: boolean = true;
-  // Observable stream of search results for async pipe binding
+  // Stores search results as an Observable stream or mapped array 
   results?: Observable<any>;
-  // Local array storing mapped search results from manual subscriptions
-  results$: [{ [key: string]: SearchItem[] }] = [{}];
+  results$: [{ [key: string]: SearchItem[] }] = [{}]; 
+  searchField!: FormControl;   //form instance 
   // Reactive form control bound to the search input field
-  searchField!: FormControl;
 
-  // Inject SearchService, ActivatedRoute, and Router
-  constructor(
-    public itunes: SearchService,
-    private route: ActivatedRoute,
-    private router: Router
-  ) {
-    // Subscribe to route parameters so URLs like /search/:term trigger a search automatically
-    this.route.params.subscribe((params) => {
+  constructor(public itunes: SearchService, 
+    private route: ActivatedRoute, 
+  ){ 
+    // Subscribe to route parameter changes and trigger a search when `:term` is present
+    this.route.params.subscribe(params => {
       console.log(params);
-      if (params['term']) {
-        this.doSearch(params['term']);
+      if (params["term"]) {
+        this.doSearch(params["term"]);
       }
-    });
-  }
+    })
+  };
 
-  // Initialize the reactive search input and set up debounced live search
   ngOnInit() {
     this.searchField = new FormControl();
-    // Form instance exposes an observable via its valueChanges property
+    // Subscribe to input changes with a 400ms debounce, cancel stale requests via switchMap,
+    // and toggle the loading indicator around each iTunes search call
     this.results = this.searchField.valueChanges.pipe(
-      debounceTime(400), // Wait 400ms after user stops typing
-      distinctUntilChanged(), // Only emit if the search term actually changed
-      tap(() => (this.loading = true)), // Show loading spinner before API call
-      switchMap((term) => this.itunes.searchV3(term).pipe(map((res) => res.results))), // Cancel previous request and fetch new results
-      tap(() => (this.loading = false)) // Hide loading spinner once results arrive
-    );
+      debounceTime(400),
+      distinctUntilChanged(),
+      tap(() => this.loading =true),
+      switchMap((term) => 
+        this.itunes.searchV3(term).pipe(map((res) => res.results
+      ))),
+      tap(() => this.loading = false))
+  }
+  // Activates the loading indicator and triggers a search for the given term
+  doSearch(term:string){
+    this.loading= true;
+    this.onSearch(term);     
   }
 
-  // Set loading state and trigger a search for the given term
-  doSearch(term: string) {
-    this.loading = true;
-    this.onSearch(term);
-  }
-
-  // Execute the Observable search and map the response into results$
+   // Fetches search results from searchV3, maps each item into this.results$, and hides the loading indicator
   onSearch(term: string) {
-    // this.itunes.searchV1(term).then((_: any) => (this.loading = false)); // Calls searchV1
-    // this.itunes.searchV3(term).subscribe((res) => { this.loading = false; this.results$ = res.results; });
-
-    // Subscribe to the Observable return value
-    this.itunes.searchV3(term).subscribe((res: any) => {
+    this.results$ = [{}];
+    this.itunes.searchV3(term).subscribe((res:any)=> {
       this.loading = false;
-      // Map each track from the API response into results$
-      for (let i = 0; i < res.results.length; i++) {
-        this.results$[i] = {
-          artistId: res.results[i]['artistId'],
-          artistName: res.results[i]['artistName'],
-          trackName: res.results[i]['trackName'],
-        };
+      for (let i = 0; i < res.results.length ; i++) {
+        this.results$[i] = 
+        { 
+          artistId : res.results[i]['artistId'], 
+          artistName : res.results[i]['artistName'],
+          trackName : res.results[i]['trackName']};  
       }
-    });
+    });   
   }
 }
